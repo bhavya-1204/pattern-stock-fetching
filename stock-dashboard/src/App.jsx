@@ -9,7 +9,11 @@ const SCANNERS = [
   { id: "vcp", nav: "VCP", title: "VCP", file: "vcp_output.csv",
     desc: "Volatility contraction setups using EMA and contraction rules." },
   { id: "rocket-base", nav: "RB", title: "Rocket Base", file: "latest_output.csv",
-    desc: "Chart patterns confirmed by EMA and price action." },
+    desc: "Chart patterns confirmed by EMA and price action.",
+    tabs: [
+      { id: "daily",  label: "Daily timeframe",  file: "latest_output.csv" },
+      { id: "weekly", label: "Weekly timeframe", file: "weekly_output.csv" }
+    ] },
   { id: "futures-options", nav: "F&O", title: "Futures & Options", file: "future_output.csv",
     desc: "Momentum stocks in F&O, filtered by EMA and volume." },
 ];
@@ -187,7 +191,7 @@ function Home({ updated }) {
             <li key={s.id} className="rise" style={{ animationDelay: `${150 + i * 90}ms` }}>
               <a
                 href={`#/${s.id}`}
-                title={ready ? `${Math.round(share * 100)}% of all patterns` : undefined}
+                // title={ready ? `${Math.round(share * 100)}% of all patterns` : undefined}
                 className="group relative grid grid-cols-[1fr_auto_auto] items-end gap-x-6 border-b border-hair py-8 transition-colors hover:bg-white/[0.025] sm:gap-x-10 sm:py-10"
               >
                 <div>
@@ -230,8 +234,9 @@ function Stat({ label, value }) {
   );
 }
 
-function Scanner({ scanner }) {
-  const { data, error, loading, refresh } = useScanner(scanner.file);
+function Scanner({ scanner, sub }) {
+  const tab = scanner.tabs?.find((t) => t.id === sub) || scanner.tabs?.[0];
+  const { data, error, loading, refresh } = useScanner(tab ? tab.file : scanner.file);
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState({ col: null, dir: 1 });
   useTick();
@@ -266,6 +271,23 @@ function Scanner({ scanner }) {
           Refresh now
         </button> */}
       </header>
+
+      {scanner.tabs && (
+        <div className="mb-8 flex gap-6 border-b border-hair">
+          {scanner.tabs.map((t) => (
+            <a
+              key={t.id}
+              href={`#/${scanner.id}/${t.id}`}
+              aria-current={tab.id === t.id ? "page" : undefined}
+              className={`-mb-px border-b-2 py-3 text-sm font-semibold transition-colors ${
+                tab.id === t.id ? "border-signal text-ink" : "border-transparent text-muted hover:text-ink"
+              }`}
+            >
+              {t.label}
+            </a>
+          ))}
+        </div>
+      )}
 
       {data && (
         <div className="mb-8 grid grid-cols-3 divide-x divide-hair border-y border-hair">
@@ -311,7 +333,7 @@ function Scanner({ scanner }) {
               {rows.length === data.data.length ? `${rows.length} rows` : `${rows.length} of ${data.data.length} rows`}
             </span>
             <button
-              onClick={() => downloadCSV(data.cols, rows, `${scanner.id}.csv`)}
+              onClick={() => downloadCSV(data.cols, rows, `${scanner.id}${tab ? "-" + tab.id : ""}.csv`)}
               className="ml-auto cursor-pointer rounded-[2px] border border-hair px-3.5 py-2.5 text-sm font-semibold transition-colors hover:border-signal hover:text-signal"
             >
               Download CSV
@@ -376,7 +398,8 @@ function Scanner({ scanner }) {
 export default function App() {
   const hash = useHash();
   const updated = useUpdated();
-  const scanner = SCANNERS.find((s) => s.id === hash);
+  const [sid, sub] = hash.split("/");
+  const scanner = SCANNERS.find((s) => s.id === sid);
   useEffect(() => {
     document.title = scanner ? `${scanner.title} scanner` : "Stock selection dashboard";
     window.scrollTo(0, 0);
@@ -384,7 +407,7 @@ export default function App() {
   return (
     <>
       <TopBar active={scanner?.id} />
-      {scanner ? <Scanner scanner={scanner} /> : <Home updated={updated} />}
+      {scanner ? <Scanner key={scanner.id + (sub || "")} scanner={scanner} sub={sub} /> : <Home updated={updated} />}
     </>
   );
 }
