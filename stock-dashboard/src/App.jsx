@@ -314,7 +314,7 @@ function Scanner({ scanner, sub }) {
       {data && data.data.length === 0 && (
         <div className="border border-hair bg-surface p-10 text-center">
           <strong className="block font-serif text-3xl font-normal">No patterns in the latest scan</strong>
-          <span className="text-muted">This page checks again every 2 minutes.</span>
+          {/* <span className="text-muted">This page checks again every 2 minutes.</span> */}
         </div>
       )}
 
