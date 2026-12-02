@@ -64,8 +64,12 @@ jobs:
 
           git commit -m "Daily scan result $(date '+%Y-%m-%d %H:%M IST')"
 
-          # Rebase on remote in case something else pushed meanwhile
-          git pull --rebase origin "${GITHUB_REF_NAME}"
+          # Show any leftover changes (useful for debugging; safe to remove)
+          echo "Leftover changes (if any):"
+          git status --short
+
+          # Rebase on remote; autostash handles leftover unstaged files
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}"
           git push origin "HEAD:${GITHUB_REF_NAME}"
 
       - name: Upload logs on failure
