@@ -1,5 +1,6 @@
-# from flask import Flask, request, render_template
+from io import StringIO
 import pandas as pd
+import requests
 import yfinance as yf
 import warnings
 
@@ -130,21 +131,28 @@ def check_close_of_ema(data):
 
     return result
 
-
 def index():
     all_results = []
+    session = requests.Session()
+    url = "https://nsearchives.nseindia.com/content/fo/fo_mktlots.csv"
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+                    "AppleWebKit/537.36 (KHTML, like Gecko) "
+                    "Chrome/131.0.0.0 Safari/537.36",
+        "Accept": "text/csv,text/plain,*/*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": "https://www.nseindia.com/"
+    }
 
-    symbol_name_csv = pd.read_csv('csv_files/F&O.csv')
-    nse_stock = [symbol + '.NS' for symbol in symbol_name_csv['Symbol']]
+    session.get("https://www.nseindia.com",headers=headers)
+
+    response = session.get(url,headers=headers)
+
+    fno_data = pd.read_csv(StringIO(response.text)).iloc[7:].rename(columns={'SYMBOL    ':'Symbol'})
+    nse_stock = [symbol + '.NS' for symbol in fno_data['Symbol']]
 
     for ticker in nse_stock:
-        data = yf.download(
-            ticker,
-            period="30d",
-            interval="1d",
-            progress=False,
-            threads=False
-        )
+        data = yf.download(ticker, period="30d", interval="1d", progress=False, threads=False)
 
         if data is None or data.empty:
             continue
