@@ -138,7 +138,7 @@ def index():
 
       if flagi:
         all_results.append({
-            'ticker name' : stock_name,
+            'Stock name' : stock_name,
             'price' : price,
             'start date': start_date,
             'end date': end_date
