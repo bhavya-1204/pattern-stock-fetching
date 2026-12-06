@@ -53,7 +53,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
           # Stage only the files that actually exist
-          for f in output/latest_output.csv output/future_output.csv output/vcp_output.csv last_updated.txt; do
+          for f in output/weekly_output.csv output/latest_output.csv output/future_output.csv output/vcp_output.csv last_updated.txt; do
             [ -f "$f" ] && git add "$f" || echo "Skipping missing file: $f"
           done
 
