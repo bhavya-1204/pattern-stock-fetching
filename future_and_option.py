@@ -149,7 +149,7 @@ def index():
     response = session.get(url,headers=headers)
 
     fno_data = pd.read_csv(StringIO(response.text)).iloc[7:].rename(columns={'SYMBOL    ':'Symbol'})
-    nse_stock = [symbol + '.NS' for symbol in fno_data['Symbol']]
+    nse_stock = fno_data['Symbol'].str.strip().add('.NS').tolist()
 
     for ticker in nse_stock:
         data = yf.download(ticker, period="30d", interval="1d", progress=False, threads=False)
