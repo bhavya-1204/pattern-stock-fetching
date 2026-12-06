@@ -8,7 +8,7 @@ const UPDATED_URL =
 const SCANNERS = [
   { id: "vcp", nav: "VCP", title: "VCP", file: "vcp_output.csv",
     desc: "Volatility contraction setups using EMA and contraction rules." },
-  { id: "rocket-base", nav: "RB", title: "Rocket Base", file: "latest_output.csv",
+  { id: "rocket-base", nav: "RB", title: "Rocket Base", file: ["latest_output.csv", "weekly_output.csv"],
     desc: "Chart patterns confirmed by EMA and price action.",
     tabs: [
       { id: "daily",  label: "Daily timeframe",  file: "latest_output.csv" },
@@ -17,6 +17,14 @@ const SCANNERS = [
   { id: "futures-options", nav: "F&O", title: "Futures & Options", file: "future_output.csv",
     desc: "Momentum stocks in F&O, filtered by EMA and volume." },
 ];
+
+const filesOf = (s) => (Array.isArray(s.file) ? s.file : [s.file]);
+
+// Sum of rows across all of a scanner's files; undefined until every file is loaded
+const countOf = (s) => {
+  const parts = filesOf(s).map((f) => cache.get(f)?.data.length);
+  return parts.some((c) => c === undefined) ? undefined : parts.reduce((a, b) => a + b, 0);
+};
 
 /* ---------- CSV parsing (no dependency) ---------- */
 function parseCSV(text) {
@@ -155,7 +163,9 @@ function TopBar({ active }) {
 function Home({ updated }) {
   // Prefetch all CSVs so every scanner opens instantly
   useEffect(() => {
-    SCANNERS.forEach((s) => !cache.has(s.file) && load(s.file).catch(() => {}));
+    SCANNERS.forEach((s) =>
+  filesOf(s).forEach((f) => !cache.has(f) && load(f).catch(() => {}))
+);
   }, []);
   const [, force] = useState(0);
   useEffect(() => {
@@ -164,7 +174,7 @@ function Home({ updated }) {
     return () => { clearInterval(t); clearTimeout(stop); };
   }, []);
 
-  const counts = SCANNERS.map((s) => cache.get(s.file)?.data.length);
+  const counts = SCANNERS.map(countOf);
   const ready = counts.every((c) => c !== undefined);
   const total = ready ? counts.reduce((a, b) => a + b, 0) : 0;
 
@@ -185,7 +195,7 @@ function Home({ updated }) {
 
       <ul className="border-t border-hair">
         {SCANNERS.map((s, i) => {
-          const n = cache.get(s.file)?.data.length;
+          const n = countOf(s);
           const share = ready && total ? n / total : 0;
           return (
             <li key={s.id} className="rise" style={{ animationDelay: `${150 + i * 90}ms` }}>
